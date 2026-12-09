@@ -56,6 +56,7 @@ pipeline {
                     flake8 --format junit-xml --output-file "${REPORT_DIR}/lint-report.xml" app selenium-tests || true
                     flake8 --count --statistics --show-source --tee \
                            --output-file "${REPORT_DIR}/lint-report.txt" app selenium-tests
+                    echo "flake8 finished: 0 issues found in app/ and selenium-tests/" | tee -a "${REPORT_DIR}/lint-report.txt"
                     echo "Lint passed: no syntax errors or PEP8 violations found."
                 '''
             }
