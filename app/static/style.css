@@ -1,0 +1,15 @@
+body { font-family: Arial, sans-serif; background: #eef2f7; margin: 0; padding: 40px 16px; }
+.card { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 28px; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+h1 { margin: 0 0 4px; color: #1f3a5f; }
+.subtitle { margin: 0 0 20px; color: #6b7a90; font-size: 14px; }
+#add-form { display: flex; gap: 8px; margin-bottom: 16px; }
+#task-input { flex: 1; padding: 10px; border: 1px solid #c8d1dc; border-radius: 6px; }
+button { padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer; background: #1f6feb; color: #fff; }
+.delete-button { background: #d73a49; }
+.toggle-button { background: #2da44e; }
+#task-list { list-style: none; padding: 0; margin: 0; }
+.task { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid #eee; }
+.task-title { flex: 1; }
+.task.done .task-title { text-decoration: line-through; color: #999; }
+#empty-message { color: #999; padding: 10px 0; }
+#task-count { color: #6b7a90; font-size: 13px; margin-top: 14px; }
