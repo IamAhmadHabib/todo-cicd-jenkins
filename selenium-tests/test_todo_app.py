@@ -9,6 +9,7 @@ import uuid
 
 import pytest
 from selenium import webdriver
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
@@ -45,9 +46,14 @@ def add_task(driver, title):
 
 
 def find_task(driver, title):
-    for item in driver.find_elements(By.CSS_SELECTOR, "#task-list li.task"):
-        if item.find_element(By.CLASS_NAME, "task-title").text == title:
-            return item
+    """Return the <li> of the task with this title (or None), tolerant of page reloads."""
+    xpath = f"//ul[@id='task-list']/li[contains(@class,'task')][span[@class='task-title' and text()='{title}']]"
+    for _ in range(5):
+        try:
+            items = driver.find_elements(By.XPATH, xpath)
+            return items[0] if items else None
+        except StaleElementReferenceException:
+            time.sleep(0.3)
     return None
 
 
@@ -73,6 +79,7 @@ def test_03_add_task_is_persisted(driver):
     title = f"Selenium task {uuid.uuid4().hex[:8]}"
     add_task(driver, title)
     driver.refresh()
+    wait(driver).until(EC.presence_of_element_located((By.ID, "task-list")))
     assert find_task(driver, title) is not None
 
 
@@ -81,7 +88,8 @@ def test_04_mark_task_done(driver):
     title = f"Complete me {uuid.uuid4().hex[:8]}"
     add_task(driver, title)
     find_task(driver, title).find_element(By.CLASS_NAME, "toggle-button").click()
-    wait(driver).until(lambda d: "done" in find_task(d, title).get_attribute("class"))
+    wait(driver).until(lambda d: find_task(d, title) is not None
+                       and "done" in (find_task(d, title).get_attribute("class") or ""))
     assert find_task(driver, title).find_element(By.CLASS_NAME, "toggle-button").text == "Undo"
 
 

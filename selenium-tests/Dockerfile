@@ -17,4 +17,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY test_todo_app.py .
 
 # JUnit XML report is written into /reports (mounted from the Jenkins workspace)
-CMD ["pytest", "-v", "test_todo_app.py", "--junitxml=/reports/report.xml", "-o", "junit_family=xunit2"]
+CMD ["pytest", "-v", "test_todo_app.py", "--junitxml=/reports/report.xml", "-o", "junit_family=xunit2", "-p", "no:cacheprovider"]
