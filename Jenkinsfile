@@ -40,11 +40,13 @@ pipeline {
             environment { HOME = "${WORKSPACE}" }
             steps {
                 echo 'Fetching source code from GitHub...'
-                checkout scm
+                script {
+                    def scmVars = checkout scm
+                    echo "Repository : ${scmVars.GIT_URL}"
+                    echo "Branch     : ${scmVars.GIT_BRANCH}"
+                    echo "Commit     : ${scmVars.GIT_COMMIT}"
+                }
                 sh '''
-                    echo "Repository : $(git config --get remote.origin.url)"
-                    echo "Branch     : ${GIT_BRANCH}"
-                    echo "Commit     : $(git log -1 --pretty='%h - %s (%an)')"
                     rm -rf "${REPORT_DIR}" && mkdir -p "${REPORT_DIR}"
 
                     python -m venv .venv-lint
