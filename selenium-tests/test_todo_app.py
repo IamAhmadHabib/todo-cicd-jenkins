@@ -27,7 +27,7 @@ def driver():
         options.add_argument(arg)
     service = Service(os.environ.get("CHROMEDRIVER_PATH", "/usr/bin/chromedriver"))
     drv = webdriver.Chrome(service=service, options=options)
-    drv.implicitly_wait(5)
+    drv.implicitly_wait(0)  # explicit waits only
     yield drv
     drv.quit()
 
@@ -45,16 +45,27 @@ def add_task(driver, title):
     wait(driver).until(EC.text_to_be_present_in_element((By.ID, "task-list"), title))
 
 
+def task_xpath(title, extra_class=None):
+    cls = "contains(@class,'task')" + (f" and contains(@class,'{extra_class}')" if extra_class else "")
+    return f"//ul[@id='task-list']/li[{cls}][span[@class='task-title' and text()='{title}']]"
+
+
 def find_task(driver, title):
-    """Return the <li> of the task with this title (or None), tolerant of page reloads."""
-    xpath = f"//ul[@id='task-list']/li[contains(@class,'task')][span[@class='task-title' and text()='{title}']]"
+    """Return the <li> of the task with this title, or None (no stale references kept)."""
+    items = driver.find_elements(By.XPATH, task_xpath(title))
+    return items[0] if items else None
+
+
+def click_task_button(driver, title, button_class):
+    """Click a button inside the task row, re-locating it if the page re-renders."""
+    locator = (By.XPATH, task_xpath(title) + f"//button[contains(@class,'{button_class}')]")
     for _ in range(5):
         try:
-            items = driver.find_elements(By.XPATH, xpath)
-            return items[0] if items else None
+            wait(driver).until(EC.element_to_be_clickable(locator)).click()
+            return
         except StaleElementReferenceException:
             time.sleep(0.3)
-    return None
+    raise AssertionError(f"Could not click {button_class} for task {title!r}")
 
 
 def test_01_home_page_loads(driver):
@@ -87,18 +98,15 @@ def test_04_mark_task_done(driver):
     """Clicking Done marks the task as completed (strike-through)."""
     title = f"Complete me {uuid.uuid4().hex[:8]}"
     add_task(driver, title)
-    find_task(driver, title).find_element(By.CLASS_NAME, "toggle-button").click()
-    wait(driver).until(lambda d: find_task(d, title) is not None
-                       and "done" in (find_task(d, title).get_attribute("class") or ""))
-    assert find_task(driver, title).find_element(By.CLASS_NAME, "toggle-button").text == "Undo"
+    click_task_button(driver, title, "toggle-button")
+    done_row = wait(driver).until(EC.presence_of_element_located((By.XPATH, task_xpath(title, "done"))))
+    assert done_row.find_element(By.CLASS_NAME, "toggle-button").text == "Undo"
 
 
 def test_05_delete_task(driver):
     """Clicking Delete removes the task from the list and the database."""
     title = f"Delete me {uuid.uuid4().hex[:8]}"
     add_task(driver, title)
-    find_task(driver, title).find_element(By.CLASS_NAME, "delete-button").click()
-    deadline = time.time() + 10
-    while find_task(driver, title) is not None and time.time() < deadline:
-        time.sleep(0.5)
+    click_task_button(driver, title, "delete-button")
+    wait(driver).until(EC.invisibility_of_element_located((By.XPATH, task_xpath(title))))
     assert find_task(driver, title) is None
